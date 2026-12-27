@@ -1,3 +1,5 @@
+import { CharacterGraph } from '@/components/character-graph/CharacterGraph'
+import { characters } from '@/components/character-graph/characters'
 import { PittLogo } from '@/components/PittLogo'
 
 const seasonBriefs = [
@@ -99,6 +101,21 @@ export default function App() {
                 ↓
               </span>
             </a>
+          </div>
+        </section>
+
+        <section id="characters" className="section-anchor bg-black text-white">
+          <div className="mx-auto max-w-[1480px] px-5 pt-12 lg:px-10 lg:pt-16">
+            <h2 className="font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]">
+              The people on the board
+            </h2>
+            <p className="mt-4 max-w-[640px] text-base leading-relaxed text-white/65">
+              All {characters.length} characters from the atlas, spread evenly across the canvas.
+              Drag a face to move it, pan the canvas, and use the controls to zoom.
+            </p>
+          </div>
+          <div className="mx-auto max-w-[1480px] px-0 pb-14 pt-8 sm:px-5 lg:px-10 lg:pb-20 lg:pt-10">
+            <CharacterGraph />
           </div>
         </section>
 
