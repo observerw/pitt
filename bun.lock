@@ -6,6 +6,8 @@
       "name": "pitt",
       "dependencies": {
         "@fontsource-variable/geist": "^6.0.1",
+        "@fontsource/anton": "^6.0.1",
+        "@fontsource/barlow-condensed": "^6.0.1",
         "@opencode/plugin": "^2.6.7",
         "@opencode/sdk": "^2.6.7",
         "@xyflow/react": "^13.1.0",
@@ -189,6 +191,10 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
 
     "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.1", "", {}, "sha512-4/ativG71vj54y7bqfHT6PvSzTmKAIQSg8h9ESi0PeSIdCzwrlrcGW/H9P3yE9UkJ3V1ef6U5XSqrZyKzYzgYw=="],
+
+    "@fontsource/anton": ["@fontsource/anton@6.0.1", "", {}, "sha512-Q4ARCWar+8SAZU9pR9jDArUT/jvcDAvuZdZc9BcHxGLscmwXAFpMdpivMuQ9eA/sFTdXKPLs6mbZA3HGMhDrcA=="],
+
+    "@fontsource/barlow-condensed": ["@fontsource/barlow-condensed@6.0.1", "", {}, "sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA=="],
 
     "@gar/promise-retry": ["@gar/promise-retry@1.0.3", "", {}, "sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA=="],
 
