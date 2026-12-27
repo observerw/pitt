@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "ai:events": "bun src/ai/analyze-events.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",
+    "@opencode/plugin": "^2.6.7",
+    "@opencode/sdk": "^2.6.7",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
