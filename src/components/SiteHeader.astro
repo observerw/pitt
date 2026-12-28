@@ -1,5 +1,6 @@
 ---
-import { seasonPath, type SeasonKey } from '@/lib/site'
+import { PittLogo } from '@/components/PittLogo'
+import { seasonPath, withBase, type SeasonKey } from '@/lib/site'
 
 interface Props {
   current?: SeasonKey | 'home'
@@ -12,7 +13,16 @@ const transcriptsHref = `${seasonPath(current === 'home' ? 's1' : current)}#shif
 ---
 
 <header class="sticky top-0 z-40 border-b border-white/12 bg-black/95">
-  <div class="mx-auto flex h-14 max-w-[1480px] items-center justify-end px-5 lg:px-10">
+  <div
+    class="mx-auto flex h-14 max-w-[1480px] items-center justify-between gap-4 px-5 lg:px-10"
+  >
+    <a
+      href={withBase('/')}
+      aria-label="The Shift Atlas — home"
+      class="text-white/55 transition-colors hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pitt-yellow"
+    >
+      <PittLogo className="h-6 w-auto" />
+    </a>
     <a
       href={transcriptsHref}
       class="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pitt-yellow"
