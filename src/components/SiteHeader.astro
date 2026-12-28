@@ -1,0 +1,23 @@
+---
+import { seasonPath, type SeasonKey } from '@/lib/site'
+
+interface Props {
+  current?: SeasonKey | 'home'
+}
+
+const { current = 'home' } = Astro.props
+
+// Transcripts live on each season page; the home page starts with Season 1.
+const transcriptsHref = `${seasonPath(current === 'home' ? 's1' : current)}#shifts`
+---
+
+<header class="sticky top-0 z-40 border-b border-white/12 bg-black/95">
+  <div class="mx-auto flex h-14 max-w-[1480px] items-center justify-end px-5 lg:px-10">
+    <a
+      href={transcriptsHref}
+      class="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pitt-yellow"
+    >
+      transcripts
+    </a>
+  </div>
+</header>

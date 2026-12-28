@@ -1,8 +1,8 @@
 /**
  * 使用 OpenCode v2 SDK 在进程内部署 agent：
- * 1. 并行读取 src/assets/s1、src/assets/s2 中每一集的台本，提取单集事件分析；
+ * 1. 并行读取 src/content/shifts/s1、src/content/shifts/s2 中每一集的台本，提取单集事件分析；
  * 2. 全部分析完成后，为每一季启动一个总结 agent，合并去重为完整事件表；
- * 3. 将结果写入各季目录下的 events.md。
+ * 3. 将结果写入 src/content/events/<season>.md（带 frontmatter 的 Content Collection 条目）。
  *
  * 运行：bun run ai:events
  * 可选参数：bun src/ai/analyze-events.ts [s1] [s2]
@@ -16,7 +16,8 @@ import { OpenCode } from "@opencode/sdk"
 import { Plugin } from "@opencode/plugin"
 
 const ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "../..")
-const ASSETS_DIR = path.join(ROOT, "src/assets")
+const SHIFTS_DIR = path.join(ROOT, "src/content/shifts")
+const EVENTS_DIR = path.join(ROOT, "src/content/events")
 const SEASONS = ["s1", "s2"] as const
 
 const MODEL = {
@@ -28,7 +29,7 @@ const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY ?? 6))
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000
 const MAX_ATTEMPTS = 3
 
-const EPISODE_FILE_RE = /^(\d+)\s*-\s*(.+)\.md$/
+const EPISODE_FILE_RE = /^(\d+)\.md$/
 
 type Season = (typeof SEASONS)[number]
 
@@ -36,9 +37,9 @@ interface Episode {
   season: Season
   /** 1-based 集数，来自文件名前缀 */
   number: number
-  /** 文件名，如 "01 - 7:00 AM.md" */
+  /** 文件名，如 "01.md" */
   file: string
-  /** 不含扩展名的集标题，如 "7:00 AM" */
+  /** 集时间标题，如 "7:00 AM" */
   title: string
 }
 
@@ -102,22 +103,41 @@ const plugin = Plugin.define({
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+function readFrontmatterField(contents: string, field: string): string | undefined {
+  const match = contents.match(new RegExp(`^${field}:\\s*(.+)$`, "m"))
+  if (!match) return undefined
+  const raw = match[1].trim()
+  try {
+    return JSON.parse(raw) as string
+  } catch {
+    return raw.replace(/^["']|["']$/g, "")
+  }
+}
+
 async function discoverEpisodes(season: Season): Promise<Episode[]> {
-  const dir = path.join(ASSETS_DIR, season)
+  const dir = path.join(SHIFTS_DIR, season)
   const entries = await readdir(dir, { withFileTypes: true })
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
-    .map((file) => {
-      const match = file.match(EPISODE_FILE_RE)
-      if (!match) return undefined
-      return {
-        season,
-        number: Number(match[1]),
-        file,
-        title: match[2],
-      } satisfies Episode
-    })
+  const episodes = await Promise.all(
+    entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .map(async (file) => {
+        const match = file.match(EPISODE_FILE_RE)
+        if (!match) return undefined
+        const contents = await readFile(path.join(dir, file), "utf8")
+        const title =
+          readFrontmatterField(contents, "time") ??
+          readFrontmatterField(contents, "title") ??
+          file.replace(/\.md$/, "")
+        return {
+          season,
+          number: Number(match[1]),
+          file,
+          title,
+        } satisfies Episode
+      }),
+  )
+  return episodes
     .filter((episode): episode is Episode => episode !== undefined)
     .sort((a, b) => a.number - b.number)
 }
@@ -247,7 +267,7 @@ async function analyzeEpisode(
   totalEpisodes: number,
 ): Promise<AnalysisResult> {
   const started = Date.now()
-  const directory = path.join(ASSETS_DIR, episode.season)
+  const directory = path.join(SHIFTS_DIR, episode.season)
   const label = `${episode.season} 第${episode.number}集《${episode.title}》`
   console.log(`[${label}] 开始分析 (${episode.file})`)
 
@@ -270,7 +290,7 @@ async function summarizeSeason(
   season: Season,
   results: AnalysisResult[],
 ): Promise<void> {
-  const directory = path.join(ASSETS_DIR, season)
+  const directory = path.join(SHIFTS_DIR, season)
   const ordered = [...results].sort((a, b) => a.episode.number - b.episode.number)
   const seasonLabel = season === "s1" ? "第一季" : "第二季"
 
@@ -296,14 +316,30 @@ ${analysesText}`
     }),
   )
 
-  const outputPath = path.join(directory, "events.md")
-  await writeFile(outputPath, `${markdown}\n`, "utf8")
+  const outputPath = path.join(EVENTS_DIR, `${season}.md`)
+  const existing = await readFile(outputPath, "utf8").catch(() => "")
+  const titleMatch = markdown.match(/^#\s+(.+)$/m)
+  const title =
+    titleMatch?.[1]?.trim() ??
+    readFrontmatterField(existing, "title") ??
+    `The Pitt ${seasonLabel}事件表`
+  const body = titleMatch ? markdown.replace(/^#\s+.+\n?/, "") : markdown
+  const output = [
+    "---",
+    `season: ${season === "s1" ? 1 : 2}`,
+    `title: ${JSON.stringify(title)}`,
+    "---",
+    "",
+    body.trim(),
+    "",
+  ].join("\n")
+  await writeFile(outputPath, output, "utf8")
   console.log(`[${season}] 事件表已写入 ${path.relative(ROOT, outputPath)}`)
 
   // 保留原始台本读取校验：确保输出包含 Markdown 表格
   const written = await readFile(outputPath, "utf8")
   if (!written.includes("|")) {
-    console.warn(`[${season}] 警告：events.md 中未检测到 Markdown 表格，请人工检查内容`)
+    console.warn(`[${season}] 警告：事件表内容中未检测到 Markdown 表格，请人工检查内容`)
   }
 }
 

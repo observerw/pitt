@@ -1,0 +1,27 @@
+---
+import { PittLogo } from '@/components/PittLogo'
+import { withBase } from '@/lib/site'
+---
+
+<footer class="border-t border-white/10 bg-black text-white">
+  <div
+    class="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-8 lg:flex-row lg:items-center lg:justify-between lg:px-10"
+  >
+    <div class="flex items-center gap-3">
+      <PittLogo className="h-8 w-auto text-pitt-yellow" />
+      <span class="text-sm font-semibold uppercase tracking-[0.14em] text-white/65">
+        The Shift Atlas
+      </span>
+    </div>
+    <p class="max-w-3xl text-xs leading-relaxed text-white/55">
+      An unofficial editorial guide to Seasons 1 and 2 of The Pitt. The Pitt and its characters are
+      the property of their respective rights holders.
+    </p>
+    <a
+      href={`${withBase('/')}#top`}
+      class="shrink-0 text-sm font-medium text-white/70 transition-colors hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pitt-yellow"
+    >
+      Back to top ↑
+    </a>
+  </div>
+</footer>

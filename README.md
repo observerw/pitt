@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# The Pitt: The Shift Atlas
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An Astro site for Seasons 1 and 2 of *The Pitt*: thirty hours inside one Pittsburgh emergency department.
 
-Currently, two official plugins are available:
+## Content Collections
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+All season material lives in `src/content/` and is validated in `src/content.config.ts`:
 
-## React Compiler
+- `shifts` — `src/content/shifts/{s1,s2}/01.md` … `15.md`, the full episode transcripts
+- `events` — `src/content/events/{s1,s2}.md`, the season event tables
+- `relationships` — `src/content/relationships/{s1,s2}.md`, the character relationship summaries
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The season pages at `/seasons/s1/` and `/seasons/s2/` render the events and relationship collections alongside links to every shift transcript. Each shift detail page renders its Markdown entry from the `shifts` collection.
 
-## Expanding the Oxlint configuration
+## Commands
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+bun install
+bun run dev      # start the Astro dev server
+bun run build    # build the static site to dist/
+bun run preview  # preview the production build
+bun run check    # run astro check
+bun run lint     # run oxlint
+bun run ai:events # regenerate event tables from shift transcripts
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The site is configured with `base: '/pitt/'` in `astro.config.mjs` for GitHub Pages. The deploy workflow builds `dist/` and publishes it from `.github/workflows/deploy-pages.yml`.

@@ -1,10 +1,12 @@
 import charactersJson from '@/assets/characters/characters.json'
 import characterRolesJson from '@/assets/characters/character-roles.json'
 
+type AvatarModule = string | { src: string }
+
 const avatarFiles = import.meta.glob('../../assets/characters/*.jpg', {
   eager: true,
   import: 'default',
-}) as Record<string, string>
+}) as Record<string, AvatarModule>
 
 export type Character = {
   name: string
@@ -21,7 +23,8 @@ function findAvatar(file: string): string {
   if (!match) {
     throw new Error(`Missing avatar image for character file: ${file}`)
   }
-  return match[1]
+  const avatar = match[1]
+  return typeof avatar === 'string' ? avatar : avatar.src
 }
 
 export const characters: Character[] = charactersJson.map((character) => ({

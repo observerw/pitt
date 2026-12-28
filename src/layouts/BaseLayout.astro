@@ -1,0 +1,37 @@
+---
+import '@/index.css'
+import SiteFooter from '@/components/SiteFooter.astro'
+import SiteHeader from '@/components/SiteHeader.astro'
+import { withBase, type SeasonKey } from '@/lib/site'
+
+interface Props {
+  title: string
+  description: string
+  current?: SeasonKey | 'home'
+}
+
+const {
+  title,
+  description,
+  current = 'home',
+} = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <div id="top" class="min-h-screen bg-black text-white">
+      <SiteHeader current={current} />
+      <slot />
+      <SiteFooter />
+    </div>
+  </body>
+</html>
