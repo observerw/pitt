@@ -1,5 +1,4 @@
-import charactersJson from '@/assets/characters/characters.json'
-import characterRolesJson from '@/assets/characters/character-roles.json'
+import portraits from 'virtual:pitt/portraits'
 
 type AvatarModule = string | { src: string }
 
@@ -16,8 +15,6 @@ export type Character = {
   role: string
 }
 
-const characterRoles = characterRolesJson as Record<string, string>
-
 function findAvatar(file: string): string {
   const match = Object.entries(avatarFiles).find(([path]) => path.endsWith(`/${file}`))
   if (!match) {
@@ -27,12 +24,12 @@ function findAvatar(file: string): string {
   return typeof avatar === 'string' ? avatar : avatar.src
 }
 
-export const characters: Character[] = charactersJson.map((character) => ({
+export const characters: Character[] = portraits.map((character) => ({
   name: character.name,
   slug: character.slug,
-  group: character.group as Character['group'],
+  group: character.group,
   avatar: findAvatar(character.file),
-  role: characterRoles[character.slug] ?? 'Pittsburgh Trauma Center staff',
+  role: character.role,
 }))
 
 export const characterBySlug = new Map(characters.map((character) => [character.slug, character]))

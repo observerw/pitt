@@ -120,6 +120,12 @@
   font-weight: 600;
 }
 
+.pitt-prose--transcript strong:target {
+  background: var(--color-pitt-yellow);
+  color: black;
+  scroll-margin-top: 5rem;
+}
+
 .pitt-prose em {
   color: rgba(255, 255, 255, 0.5);
 }

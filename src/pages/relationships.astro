@@ -1,0 +1,127 @@
+---
+import rows from 'virtual:pitt/relationships'
+import { characterBySlug } from '@/components/character-graph/characters'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { seasonKeyFromNumber, seasonPath, shiftPath, withBase } from '@/lib/site'
+
+const pairs = [...Map.groupBy(rows, row => row.id).values()]
+const names = [...new Set(rows.flatMap(r => [r.person_a, r.person_b]))].sort()
+---
+
+<BaseLayout
+  lang="zh-Hans"
+  title="人物关系与发展 — The Shift Atlas"
+  description="按人物查看《The Pitt》前两季的关系变化，回到具体事件和台词。"
+>
+  <main>
+    <header class="bg-pitt-yellow text-black">
+      <div class="mx-auto max-w-[1400px] px-5 py-10 lg:px-10 lg:py-14">
+        <div class="flex items-center justify-between gap-4 text-xs font-semibold uppercase tracking-widest">
+          <a href={withBase('/#characters')} class="hover:underline">← 人物图谱</a>
+          <span lang="en">Seasons 1 &amp; 2</span>
+        </div>
+        <h1 lang="en" class="mt-8 font-display text-[clamp(2.7rem,9vw,7rem)] leading-none uppercase">
+          Relationships
+        </h1>
+        <p class="mt-5 text-lg font-semibold">人物关系与发展 · 含前两季剧透</p>
+        <p class="mt-2 text-sm leading-relaxed">点击季集号查看台词，点击事件编号跳到对应的时间线节点。</p>
+      </div>
+    </header>
+
+    <section class="mx-auto max-w-[1400px] px-5 py-8 lg:px-10 lg:py-12" aria-label="人物关系表">
+      <div class="mb-6 flex items-center justify-between gap-4">
+        <p aria-live="polite" class="text-sm text-white/75">
+          <span id="pair-count" class="text-pitt-yellow">{pairs.length}</span> 对人物关系
+        </p>
+        <label id="filter" hidden>
+          <span class="sr-only">按人物筛选</span>
+          <select class="border border-white/40 bg-black px-3 py-2 text-sm focus-visible:outline-pitt-yellow">
+            <option value="">全部人物</option>
+            {names.map(name => <option>{name}</option>)}
+          </select>
+        </label>
+      </div>
+      <table class="w-full text-left text-sm leading-7">
+        <thead class="border-y border-white/25 text-pitt-yellow max-lg:sr-only">
+          <tr>
+            <th class="w-1/5 py-3">人物</th>
+            <th class="w-1/4">关系总结</th>
+            <th>关系发展</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pairs.map(changes => {
+            const pair = changes[0]
+            const people = [
+              [pair.character_a, pair.person_a],
+              [pair.character_b, pair.person_b],
+            ]
+            return (
+              <tr
+                data-person-a={pair.person_a}
+                data-person-b={pair.person_b}
+                class="border-b border-white/20 align-top max-lg:grid max-lg:gap-3 max-lg:py-6"
+              >
+                <th scope="row" class="lg:py-6 lg:pr-6">
+                  <div class="flex items-center gap-3">
+                    <div class="flex -space-x-2">
+                      {people.map(([slug]) => (
+                        <img
+                          alt="" width="40" height="40" loading="lazy"
+                          src={characterBySlug.get(slug)!.avatar}
+                          class="size-10 rounded-full border-2 border-black object-cover"
+                        />
+                      ))}
+                    </div>
+                    <span>{pair.person_a} × {pair.person_b}</span>
+                  </div>
+                </th>
+                <td class="font-medium text-white lg:py-6 lg:pr-10">{pair.summary}</td>
+                <td class="text-white/75 lg:py-6">
+                  <ol class="space-y-3">
+                    {changes.map(row => {
+                      const season = seasonKeyFromNumber(row.season)
+                      const episode = 'S' + row.season + 'E' + String(row.episode).padStart(2, '0')
+                      const line = row.transcript_line ? '#L' + row.transcript_line : ''
+                      return (
+                        <li class="grid items-baseline gap-x-4 sm:grid-cols-[7rem_1fr]">
+                          <span class="flex gap-3 text-xs leading-6 font-semibold text-pitt-yellow tabular-nums">
+                            <a class="hover:underline" href={shiftPath(season, row.episode) + line}>{episode}</a>
+                            <a
+                              class="hover:underline"
+                              href={seasonPath(season) + '#story-' + row.event_no + '-' + row.episode}
+                              title={row.title}
+                              aria-label={episode + ' 事件 ' + row.event_no + ' ' + row.title}
+                            >#{row.event_no}</a>
+                          </span>
+                          <span>{row.change}</span>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const filter = document.querySelector<HTMLLabelElement>('#filter')!
+  const select = filter.querySelector('select')!
+  const rows = document.querySelectorAll<HTMLTableRowElement>('tr[data-person-a]')
+  function update() {
+    let visible = 0
+    for (const row of rows) {
+      row.hidden = !!select.value && ![row.dataset.personA, row.dataset.personB].includes(select.value)
+      if (!row.hidden) visible++
+    }
+    document.getElementById('pair-count')!.textContent = String(visible)
+  }
+  filter.hidden = false
+  select.addEventListener('change', update)
+  update()
+</script>

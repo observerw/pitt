@@ -4,7 +4,7 @@ An Astro site for Seasons 1 and 2 of *The Pitt*: thirty hours inside one Pittsbu
 
 ## Content Collections
 
-All season material lives in `src/content/` and is validated in `src/content.config.ts`:
+Astro validates the Markdown sources in `src/content/` using `src/content.config.ts`.
 
 - `shifts` — `src/content/shifts/{s1,s2}/01.md` … `15.md`, the full episode transcripts
 - `events` — `src/content/events/{s1,s2}.md`, the source event tables
@@ -12,11 +12,19 @@ All season material lives in `src/content/` and is validated in `src/content.con
 
 The season pages at `/seasons/s1/` and `/seasons/s2/` render the events and relationship collections alongside links to every shift transcript. Each shift detail page renders its Markdown entry from the `shifts` collection.
 
+## Static data
+
+Edit the [SQL data files](src/ai/data/) for the roster, graph, season briefs, timeline annotations and reviewed relationship changes. Keep the original transcripts, event tables and season guides in Markdown. Drizzle applies the [schema migrations](src/ai/db/migrations/) to an in-memory Bun SQLite database during both development and production builds.
+
+[Site queries](src/ai/site-data.ts) supply Astro with only the fields needed for rendering. The character graph and timeline use precomputed data for their interactive controls. GitHub Pages serves the static output without a database, a query API or a WebAssembly runtime.
+
 ## Event timeline
 
-At build time, `src/ai/analyze-timeline.ts` joins each event to the English notes in `src/ai/timeline/{s1,s2}.json` by its original title. Each `steps` key is an episode number. The analyzer checks these against the event table and matches names in the summaries, notes and selected transcript scenes to characters with portraits.
+Each season’s `timeline-sN.sql` joins annotations to the original Markdown by event title. The four input tables share a season and a local `note_id`. The importer checks the exact episode list. Scene 0 is the opening setting. Explicit rows in `timeline_cast` override the names inferred from summaries, dialogue and English notes. After regenerating an event table, update any renamed titles and changed episode lists before rebuilding.
 
-Optional `scenes` lists use episode numbers as keys. Count sections after the transcript frontmatter, starting with the setting at index 0. For scenes that interleave unrelated cases, `participants` overrides the inferred cast. After regenerating event tables, update the notes for renamed events and changed appearances before building.
+## Relationship analysis
+
+The [cross-season relationship table](src/ai/relationships.md) and the Chinese page at `/pitt/relationships/` use the same reviewed evidence. Each development links to the transcript and the event. The [Bun SQLite guide](src/ai/README.md) covers the data model, migrations, evidence queries and optional OpenCode drafts.
 
 ## Commands
 
@@ -28,6 +36,10 @@ bun run preview  # preview the production build
 bun run check    # run astro check
 bun run lint     # run oxlint
 bun run ai:events # regenerate event tables from shift transcripts
+bun run db:migrate # apply pending schema migrations to the local database
+bun run ai:db     # rebuild the local SQLite snapshot from SQL and Markdown
+bun run ai:relationships # rebuild the snapshot and relationship table
+bun test          # check timeline layout, citation resolution and rollback
 ```
 
 The site is configured with `base: '/pitt/'` in `astro.config.mjs` for GitHub Pages. The deploy workflow builds `dist/` and publishes it from `.github/workflows/deploy-pages.yml`.

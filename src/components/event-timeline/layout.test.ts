@@ -1,24 +1,19 @@
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
-import { test } from 'node:test'
+import { afterAll, test } from 'bun:test'
 import { analyzeTimeline } from '../../ai/analyze-timeline'
-import characters from '../../assets/characters/characters.json'
+import { buildDatabase } from '../../ai/db'
 import { layoutTimeline } from './layout'
 
-const portraits = new Set(characters.map(({ slug }) => slug))
+const db = buildDatabase()
+afterAll(() => db.close())
+const portraits = new Set(db.query<{ slug: string }, []>('SELECT slug FROM characters').all().map(c => c.slug))
 
-for (const season of ['s1', 's2'] as const) {
-  const shifts = Array.from({ length: 15 }, (_, i) => {
-    const episode = i + 1
-    const path = `src/content/shifts/${season}/${String(episode).padStart(2, '0')}.md`
-    const body = readFileSync(path, 'utf8').replace(/^---[\s\S]*?\n---\n/, '')
-    return { episode, time: '', url: '', body }
-  })
-  const source = readFileSync(`src/content/events/${season}.md`, 'utf8')
-  const stories = analyzeTimeline(season, source, shifts)
+for (const season of [1, 2]) {
+  const shifts = Array.from({ length: 15 }, (_, i) => ({ episode: i + 1, time: '', url: '' }))
+  const stories = analyzeTimeline(db, season)
 
-  test(`${season} covers every appearance with English text and known portraits`, () => {
-    const expected = season === 's1' ? [93, 226] : [156, 309]
+  test(`s${season} covers every appearance with English text and known portraits`, () => {
+    const expected = season === 1 ? [93, 226] : [156, 309]
     assert.deepEqual([stories.length, stories.flatMap(story => story.nodes).length], expected)
     assert.equal(new Set(stories.map(story => story.id)).size, stories.length)
     for (const story of stories) {
@@ -31,7 +26,7 @@ for (const season of ['s1', 's2'] as const) {
     }
   })
 
-  test(`${season} keeps rails separate across gaps and character filters`, () => {
+  test(`s${season} keeps rails separate across gaps and character filters`, () => {
     for (const slug of ['', ...portraits]) {
       const visible = stories.filter(story => !slug || story.cast.includes(slug))
       const { rows, branches, widths } = layoutTimeline(visible, shifts)

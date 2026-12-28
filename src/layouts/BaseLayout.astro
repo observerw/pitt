@@ -7,6 +7,7 @@ import { withBase, type SeasonKey } from '@/lib/site'
 interface Props {
   title: string
   description: string
+  lang?: string
   current?: SeasonKey | 'home'
 }
 
@@ -14,11 +15,12 @@ const {
   title,
   description,
   current = 'home',
+  lang = 'en',
 } = Astro.props
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

@@ -1,6 +1,6 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content'
-import { analyzeTimeline } from '@/ai/analyze-timeline'
+import timelines from 'virtual:pitt/timelines'
 import { EventTimeline } from '@/components/event-timeline/EventTimeline'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { seasonPath, seasons, shiftPath, withBase } from '@/lib/site'
@@ -18,16 +18,11 @@ const shifts = (await getCollection('shifts', ({ data }) => data.season === seas
   (a, b) => a.data.episode - b.data.episode,
 )
 
-const eventsEntry = await getEntry('events', season.key)
 const relationshipsEntry = await getEntry('relationships', `${season.key}.en`)
 
 const RelationshipsContent = relationshipsEntry ? (await render(relationshipsEntry)).Content : null
 
-const stories = analyzeTimeline(
-  season.key,
-  eventsEntry?.body ?? '',
-  shifts.map(({ data, body }) => ({ episode: data.episode, body: body ?? '' })),
-)
+const stories = timelines[season.key]
 const hours = shifts.map(({ data }) => ({
   episode: data.episode,
   time: data.time,
