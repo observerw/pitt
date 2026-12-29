@@ -18,12 +18,12 @@ export function splitScenes(body: string) {
 }
 
 export function loadTimeline(db: Database, season: number, markdown: string, aliases: Map<string, string>) {
-  const notes = db.query<{ note_id: number; title: string; title_en: string }, [number]>(
-    'SELECT note_id, title, title_en FROM timeline_notes WHERE season = ?',
+  const notes = db.query<{ note_id: number; title: string }, [number]>(
+    'SELECT note_id, title FROM timeline_notes WHERE season = ?',
   ).all(season)
   const byTitle = new Map(notes.map(note => [note.title, note]))
   const steps = db.query<Story['nodes'][number], [number, number]>(`
-    SELECT episode, step_en AS text FROM timeline_steps WHERE season = ? AND note_id = ? ORDER BY episode
+    SELECT episode, step AS text FROM timeline_steps WHERE season = ? AND note_id = ? ORDER BY episode
   `)
   const sceneRefs = db.query<{ scene: number }, [number, number, number]>(`
     SELECT scene FROM timeline_scenes WHERE season = ? AND note_id = ? AND episode = ? ORDER BY scene
@@ -52,8 +52,8 @@ export function loadTimeline(db: Database, season: number, markdown: string, ali
     }
     byTitle.delete(title)
     const reviewed = participants.all(season, note.note_id)
-    db.query('INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(season, id, title, summary, note.title_en, i + 1, reviewed.length ? 'reviewed' : 'inferred')
+    db.query('INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)')
+      .run(season, id, title, summary, i + 1, reviewed.length ? 'reviewed' : 'inferred')
 
     // Mixed scenes can interleave unrelated conversations. Explicit lists override inference.
     const cast = new Set<string>()
@@ -91,10 +91,10 @@ export function analyzeTimeline(db: Database, season: number): Story[] {
     'SELECT character FROM event_characters WHERE season = ? AND event_no = ? ORDER BY position',
   )
   const nodes = db.query<Story['nodes'][number], [number, number]>(
-    'SELECT episode, step_en AS text FROM event_episodes WHERE season = ? AND event_no = ? ORDER BY episode',
+    'SELECT episode, step AS text FROM event_episodes WHERE season = ? AND event_no = ? ORDER BY episode',
   )
   return db.query<{ id: number; title: string }, [number]>(
-    'SELECT event_no AS id, title_en AS title FROM events WHERE season = ? ORDER BY event_no',
+    'SELECT event_no AS id, title FROM events WHERE season = ? ORDER BY event_no',
   ).all(season).map(({ id, title }) => ({
     id, title, cast: cast.all(season, id).map(p => p.character), nodes: nodes.all(season, id),
   }))

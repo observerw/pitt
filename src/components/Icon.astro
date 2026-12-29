@@ -1,0 +1,30 @@
+---
+// One stroke, one weight, one grid. Arrows are the only icon the site needs.
+interface Props {
+  name: 'left' | 'right' | 'down' | 'up' | 'up-right'
+  className?: string
+}
+
+const { name, className } = Astro.props
+const paths = {
+  left: 'M11 4 5 10l6 6',
+  right: 'M9 4l6 6-6 6',
+  down: 'M10 4v12m0 0 5-5m-5 5-5-5',
+  up: 'M10 16V4m0 0-5 5m5-5 5 5',
+  'up-right': 'M6 14 14 6m0 0H7m7 0v7',
+} as const
+const d = paths[name]
+---
+
+<svg
+  class:list={['size-[1em] shrink-0', className]}
+  viewBox="0 0 20 20"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d={d} />
+</svg>

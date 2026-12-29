@@ -1,12 +1,12 @@
 /**
- * 使用 OpenCode v2 SDK 在进程内部署 agent：
- * 1. 并行读取 src/content/shifts/s1、src/content/shifts/s2 中每一集的台本，提取单集事件分析；
- * 2. 全部分析完成后，为每一季启动一个总结 agent，合并去重为完整事件表；
- * 3. 将结果写入 src/content/events/<season>.md（带 frontmatter 的 Content Collection 条目）。
+ * Uses the OpenCode v2 SDK to run agents in-process:
+ * 1. read every episode script in src/content/shifts/s1 and s2 in parallel and extract that episode's events;
+ * 2. once all analyses finish, start one summarizer per season to merge them into a full event table;
+ * 3. write the result to src/content/events/<season>.md, a Content Collection entry with frontmatter.
  *
- * 运行：bun run ai:events
- * 可选参数：bun src/ai/analyze-events.ts [s1] [s2]
- * 可选环境变量：CONCURRENCY（同时分析了多少集，默认 6）
+ * Run: bun run ai:events
+ * Optional arguments: bun src/ai/analyze-events.ts [s1] [s2]
+ * Optional environment: CONCURRENCY (how many episodes to analyse at once, default 6)
  */
 import { readdir, readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -28,11 +28,11 @@ type Season = (typeof SEASONS)[number]
 
 interface Episode {
   season: Season
-  /** 1-based 集数，来自文件名前缀 */
+  /** 1-based episode number, taken from the file name */
   number: number
-  /** 文件名，如 "01.md" */
+  /** File name, such as "01.md" */
   file: string
-  /** 集时间标题，如 "7:00 AM" */
+  /** Episode time title, such as "7:00 AM" */
   title: string
 }
 
@@ -42,28 +42,28 @@ interface AnalysisResult {
   elapsedMs: number
 }
 
-const ANALYZER_SYSTEM_PROMPT = `你是医疗剧《The Pitt》的台本事件分析助手。你的任务是逐集精读台本，提取本集发生的所有值得记录的事件，供后续跨集合并成事件表。
+const ANALYZER_SYSTEM_PROMPT = `You are the script analyst for the medical drama The Pitt. Read one episode script closely and extract every event worth recording, so that the episodes can later be merged into a single event table.
 
-要求：
-1. 只依据给定台本内容，不臆造或补充台本没有的信息。
-2. 事件粒度要完整，包括但不限于：主要医疗病例的收治、诊断、治疗、转折与结局；医护人员的个人与职场冲突；关键决定与突发危机；重要对话揭示的信息；集末悬念与转折等。普通寒暄、重复对话不要单独列为事件。
-3. 同一事件在本集内的多个场景或片段必须合并为一条，写清起因、经过、结果或当前状态。
-4. 用中文输出，角色人名保留台本中的英文原名。
-5. 输出 Markdown 无序列表，每条严格使用如下格式：
-- **事件标题**：事件内容简介（2-4 句，写清关键人物、关键动作与结果）
-  - 涉及人物：人物 A、人物 B
-6. 只输出事件列表，不要开场白、总结、额外说明或代码块。`
+Rules:
+1. Work only from the supplied script. Do not invent or add anything the script does not say.
+2. Cover events thoroughly, including but not limited to: the arrival, diagnosis, treatment, turning point and outcome of major medical cases; personal and workplace conflicts among staff; key decisions and sudden crises; information revealed in important conversations; end-of-episode cliffhangers and turns. Do not list ordinary small talk or repeated dialogue as events.
+3. Merge the multiple scenes or fragments of one event in this episode into a single entry, stating the cause, course, result or current status.
+4. Write in English and keep character names exactly as they are spelled in the script.
+5. Output a Markdown bullet list, every entry in exactly this form:
+- **Event title**: what happens (2-4 sentences naming the key people, key actions and the result)
+  - Participants: Person A, Person B
+6. Output only the event list: no preamble, summary, extra notes or code fence.`
 
-const SUMMARIZER_SYSTEM_PROMPT = `你是《The Pitt》事件表总编 agent。你会收到同一季所有单集的事件分析结果。请将它们合并、去重、归纳为一份完整的事件表。
+const SUMMARIZER_SYSTEM_PROMPT = `You are the editor of the The Pitt event table. You receive the per-episode event analyses for one season. Merge, de-duplicate and condense them into one complete event table.
 
-要求：
-1. 仅基于提供的单集分析，不新增分析中没有的事件。
-2. 合并跨集延续的同一事件、同一病例、同一人物冲突线，避免重复条目；事件标题要简洁明确。
-3. 输出 Markdown 表格，表格列固定为：序号 | 事件 | 事件内容简介 | 出现集数。
-4. “事件内容简介”用中文 1-3 句概括事件全过程，可综合多集信息；角色人名保留英文原名。
-5. “出现集数”必须列出该事件出现的所有集数，格式如“第1、3、5集”，且只能引用单集分析中出现过的集数。
-6. 事件按首次出现集数排序，同一集内按事件线或重要程度排序。
-7. 输出一份完整 Markdown 文档：一级标题、简短说明、完整表格。不要用代码块包裹，不要输出表格之外的额外解释。`
+Rules:
+1. Use only the supplied per-episode analyses; never add an event they do not contain.
+2. Merge the same event, case or personal conflict that continues across episodes instead of repeating it; titles must be short and clear.
+3. Output a Markdown table with exactly these columns: # | Event | What happens | Episodes.
+4. "What happens" summarises the whole event in 1-3 English sentences and may combine several episodes; keep character names exactly as spelled in the script.
+5. "Episodes" must list every episode the event appears in, formatted like "1, 3, 5", and may only cite episodes that appear in the per-episode analyses.
+6. Order events by the first episode they appear in, and within one episode by story line or importance.
+7. Output one complete Markdown document: a level-one heading, a short intro and the full table. Do not wrap it in a code fence and do not add commentary outside the table.`
 
 const plugin = Plugin.define({
   id: "pitt-event-analysis",
@@ -71,7 +71,7 @@ const plugin = Plugin.define({
     await ctx.agent.transform((agents) => {
       agents.update("event-analyzer", (agent) => {
         agent.name = "Event Analyzer" as typeof agent.name
-        agent.description = "逐集读取台本并提取事件列表的只读分析 agent"
+        agent.description = "Reads one episode script and extracts its event list; read-only"
         agent.mode = "primary"
         agent.system = ANALYZER_SYSTEM_PROMPT
         agent.permissions.push(
@@ -85,7 +85,7 @@ const plugin = Plugin.define({
 
       agents.update("event-summarizer", (agent) => {
         agent.name = "Event Summarizer" as typeof agent.name
-        agent.description = "将一季的单集事件分析合并为完整事件表的总结 agent"
+        agent.description = "Merges a season's per-episode analyses into one event table"
         agent.mode = "primary"
         agent.system = SUMMARIZER_SYSTEM_PROMPT
         agent.permissions.push({ action: "*", resource: "*", effect: "deny" })
@@ -166,20 +166,20 @@ async function analyzeEpisode(
 ): Promise<AnalysisResult> {
   const started = Date.now()
   const directory = path.join(SHIFTS_DIR, episode.season)
-  const label = `${episode.season} 第${episode.number}集《${episode.title}》`
-  console.log(`[${label}] 开始分析 (${episode.file})`)
+  const label = `${episode.season} episode ${episode.number} "${episode.title}"`
+  console.log(`[${label}] analysing (${episode.file})`)
 
-  const prompt = `请使用 read 工具读取当前目录下的台本文件 \`${episode.file}\`（${label}，共 ${totalEpisodes} 集），完整阅读后按系统要求提取本集事件列表。`
+  const prompt = `Use the read tool on \`${episode.file}\` in this directory (${label}, episode ${episode.number} of ${totalEpisodes}). Read it in full, then extract this episode's events as specified.`
 
   const analysis = await runAgent(opencode, {
     agent: "event-analyzer",
     directory,
-    title: `事件分析 ${label}`,
+    title: `Event analysis ${label}`,
     prompt,
   })
 
   const elapsedMs = Date.now() - started
-  console.log(`[${label}] 分析完成，用时 ${(elapsedMs / 1000).toFixed(1)}s`)
+  console.log(`[${label}] done in ${(elapsedMs / 1000).toFixed(1)}s`)
   return { episode, analysis, elapsedMs }
 }
 
@@ -190,18 +190,18 @@ async function summarizeSeason(
 ): Promise<void> {
   const directory = path.join(SHIFTS_DIR, season)
   const ordered = [...results].sort((a, b) => a.episode.number - b.episode.number)
-  const seasonLabel = season === "s1" ? "第一季" : "第二季"
+  const seasonLabel = season === "s1" ? "Season 1" : "Season 2"
 
-  console.log(`[${season}] 启动总结 agent，合并 ${ordered.length} 集事件分析…`)
+  console.log(`[${season}] starting the summarizer over ${ordered.length} episode analyses…`)
 
   const analysesText = ordered
     .map(({ episode, analysis }) => {
       const padded = String(episode.number).padStart(2, "0")
-      return `## 第${episode.number}集（${padded} - ${episode.title}）\n\n${analysis.trim()}`
+      return `## Episode ${episode.number} (${padded} - ${episode.title})\n\n${analysis.trim()}`
     })
     .join("\n\n---\n\n")
 
-  const prompt = `以下是《The Pitt》${seasonLabel}（${season}）共 ${ordered.length} 集的分集事件分析，请合并去重并输出完整事件表。
+  const prompt = `These are the per-episode event analyses for ${seasonLabel} of The Pitt (${season}), ${ordered.length} episodes in total. Merge and de-duplicate them into a complete event table.
 
 ${analysesText}`
 
@@ -209,7 +209,7 @@ ${analysesText}`
     await runAgent(opencode, {
       agent: "event-summarizer",
       directory,
-      title: `事件总结合并 ${seasonLabel}`,
+      title: `Event table ${seasonLabel}`,
       prompt,
     }),
   )
@@ -220,7 +220,7 @@ ${analysesText}`
   const title =
     titleMatch?.[1]?.trim() ??
     readFrontmatterField(existing, "title") ??
-    `The Pitt ${seasonLabel}事件表`
+    `The Pitt · ${seasonLabel} event table`
   const body = titleMatch ? markdown.replace(/^#\s+.+\n?/, "") : markdown
   const output = [
     "---",
@@ -232,12 +232,12 @@ ${analysesText}`
     "",
   ].join("\n")
   await writeFile(outputPath, output, "utf8")
-  console.log(`[${season}] 事件表已写入 ${path.relative(ROOT, outputPath)}`)
+  console.log(`[${season}] wrote the event table to ${path.relative(ROOT, outputPath)}`)
 
-  // 保留原始台本读取校验：确保输出包含 Markdown 表格
+  // Sanity check that the model returned a table.
   const written = await readFile(outputPath, "utf8")
   if (!written.includes("|")) {
-    console.warn(`[${season}] 警告：事件表内容中未检测到 Markdown 表格，请人工检查内容`)
+    console.warn(`[${season}] warning: no Markdown table found in the event table; check it by hand`)
   }
 }
 
@@ -254,13 +254,13 @@ async function main(): Promise<void> {
 
   const allEpisodes = seasons.flatMap((season) => episodesBySeason.get(season) ?? [])
   if (allEpisodes.length === 0) {
-    throw new Error("未找到任何台本文件")
+    throw new Error("No episode scripts found")
   }
 
   console.log(
-    `发现 ${allEpisodes.length} 集台本（${seasons
-      .map((season) => `${season}: ${episodesBySeason.get(season)?.length ?? 0} 集`)
-      .join("，")}），并发数 ${CONCURRENCY}，模型 ${MODEL.providerID}/${MODEL.id}`,
+    `Found ${allEpisodes.length} episode scripts (${seasons
+      .map((season) => `${season}: ${episodesBySeason.get(season)?.length ?? 0} episodes`)
+      .join(", ")}); concurrency ${CONCURRENCY}, model ${MODEL.providerID}/${MODEL.id}`,
   )
 
   const opencode = await OpenCode.create({ plugins: [plugin] })
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
       analyzeEpisode(opencode, episode, episodesBySeason.get(episode.season)?.length ?? 0),
     )
     console.log(
-      `全部 ${analyses.length} 集分析完成，总用时 ${((Date.now() - started) / 1000).toFixed(1)}s；开始生成各季事件表…`,
+      `All ${analyses.length} episode analyses finished in ${((Date.now() - started) / 1000).toFixed(1)}s; writing the season event tables…`,
     )
 
     await mapLimit(seasons, seasons.length, async (season) => {
@@ -278,7 +278,7 @@ async function main(): Promise<void> {
       await summarizeSeason(opencode, season, seasonResults)
     })
 
-    console.log(`全部完成，总用时 ${((Date.now() - started) / 1000).toFixed(1)}s`)
+    console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)}s`)
   } finally {
     await opencode.close()
   }

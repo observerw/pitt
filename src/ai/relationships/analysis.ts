@@ -34,8 +34,8 @@ export function analyzeRelationships(db: Database, analyses: Analysis[]) {
     for (const { id, pair, summary, changes } of analyses) {
       const [a, b] = resolvePair(db, pair)
       const label = pair.join(' × ')
-      if (!changes.length || changes.length > 5 || changes.reduce((n, c) => n + c[3].length, 0) > 220) {
-        throw new Error(label + ' needs 1–5 developments, at most 220 characters in total')
+      if (!changes.length || changes.length > 5) {
+        throw new Error(label + ' needs 1–5 developments')
       }
       const { lastInsertRowid } = db.query(
         'INSERT INTO relationships (id, character_a, character_b, summary) VALUES (?, ?, ?, ?)',
@@ -94,13 +94,13 @@ export function relationshipRows(db: Database) {
 export function renderRelationships(db: Database) {
   const rows = relationshipRows(db)
   const report = [
-    '# 《The Pitt》人物关系与发展',
+    '# The Pitt · Relationships and Development',
     '',
-    '含前两季剧透。仅收录角色名册中有具体互动或明确影响的关系。每对合并为一行，保留最多五个转折。',
+    'Spoilers for both seasons. Only relationships with concrete on-screen interaction or clear influence are included. Each pair is one row with up to five turning points.',
     '',
-    '季集号如 S1E05，带链接时可查看台本原句。# 后为该季事件表序号，点击可查原始事件。',
+    'Season and episode codes look like S1E05; with a link you can read the original line. The number after # is the event index for that season — click to see the source event.',
     '',
-    '| 人物 | 关系总结 | 关系发展 |',
+    '| People | Summary | Development |',
     '| --- | --- | --- |',
   ]
   const cell = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')

@@ -3,8 +3,7 @@
 CREATE TEMP TABLE timeline_notes (
   season INTEGER NOT NULL,
   note_id INTEGER NOT NULL,
-  title TEXT NOT NULL,
-  title_en TEXT NOT NULL CHECK (length(trim(title_en)) > 0),
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
   PRIMARY KEY (season, note_id),
   UNIQUE (season, title)
 ) STRICT;
@@ -13,7 +12,7 @@ CREATE TEMP TABLE timeline_steps (
   season INTEGER NOT NULL,
   note_id INTEGER NOT NULL,
   episode INTEGER NOT NULL,
-  step_en TEXT NOT NULL CHECK (length(trim(step_en)) > 0),
+  step TEXT NOT NULL CHECK (length(trim(step)) > 0),
   PRIMARY KEY (season, note_id, episode),
   FOREIGN KEY (season, note_id) REFERENCES timeline_notes
 ) STRICT;

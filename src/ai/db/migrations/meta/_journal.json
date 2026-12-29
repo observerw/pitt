@@ -15,6 +15,13 @@
       "when": 1798447200001,
       "tag": "0001_relationships",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798447200002,
+      "tag": "0002_english_only",
+      "breakpoints": true
     }
   ]
 }

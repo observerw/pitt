@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content'
+import Icon from '@/components/Icon.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { seasons, seasonPath, shiftPath } from '@/lib/site'
 
@@ -42,12 +43,13 @@ const nextShift =
         <div class="flex flex-wrap items-center justify-between gap-4">
           <a
             href={seasonPath(season.key)}
-            class="text-[11px] font-semibold uppercase tracking-[0.14em] text-black/65 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            class="inline-flex items-center gap-2 text-sm font-semibold text-black/70 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
           >
-            ← {season.label} collection
+            <Icon name="left" />
+            {season.label}
           </a>
-          <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-black/55">
-            Episode {String(entry.data.episode).padStart(2, '0')} · Transcript
+          <span class="text-sm font-medium text-black/70 tabular-nums">
+            Episode {String(entry.data.episode).padStart(2, '0')}
           </span>
         </div>
 
@@ -57,7 +59,7 @@ const nextShift =
           {entry.data.time}
         </h1>
         <p class="mt-5 text-base font-medium text-black/70 md:text-lg">
-          {entry.data.title} · {season.label} · Season {season.number}, Episode {entry.data.episode}
+          {entry.data.title} · {season.label}, Episode {entry.data.episode}
         </p>
 
         <nav
@@ -68,9 +70,13 @@ const nextShift =
             previousShift ? (
               <a
                 href={shiftPath(season.key, previousShift.data.episode)}
-                class="inline-flex items-center gap-2 border border-black/35 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-black transition-colors hover:border-black hover:bg-black hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                class="inline-flex items-center gap-2 border border-black/35 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:border-black hover:bg-black hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
-                ← E{String(previousShift.data.episode).padStart(2, '0')} · {previousShift.data.time}
+                <Icon name="left" />
+                <span class="tabular-nums">
+                  E{String(previousShift.data.episode).padStart(2, '0')}
+                </span>
+                {previousShift.data.time}
               </a>
             ) : null
           }
@@ -78,9 +84,13 @@ const nextShift =
             nextShift ? (
               <a
                 href={shiftPath(season.key, nextShift.data.episode)}
-                class="inline-flex items-center gap-2 bg-black px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-pitt-yellow transition-colors hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                class="inline-flex items-center gap-2 bg-black px-4 py-2.5 text-sm font-semibold text-pitt-yellow transition-colors hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
-                E{String(nextShift.data.episode).padStart(2, '0')} · {nextShift.data.time} →
+                <span class="tabular-nums">
+                  E{String(nextShift.data.episode).padStart(2, '0')}
+                </span>
+                {nextShift.data.time}
+                <Icon name="right" />
               </a>
             ) : null
           }
@@ -99,7 +109,7 @@ const nextShift =
 
           <aside class="hidden lg:block">
             <div class="sticky top-24 border border-white/10 bg-pitt-surface p-5">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-pitt-yellow">
+              <p class="text-sm font-semibold text-pitt-yellow tabular-nums">
                 {season.label} · 15 shifts
               </p>
               <ol class="mt-4 grid grid-cols-1 gap-1">

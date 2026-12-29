@@ -65,29 +65,29 @@ export async function runAgent(
       }
 
       if (timedOut) {
-        throw new Error(`会话等待超时（${SESSION_TIMEOUT_MS}ms）`)
+        throw new Error(`Session timed out after ${SESSION_TIMEOUT_MS}ms`)
       }
 
       const response = await opencode.message.list({ sessionID: session.id, order: "asc" })
       const idle = [...response.data].reverse().find((message) => message.type === "idle")
       if (idle && idle.type === "idle" && idle.outcome !== "succeeded") {
-        throw new Error(`agent 执行未成功：${idle.outcome}${idle.error ? `（${JSON.stringify(idle.error)}）` : ""}`)
+        throw new Error(`Agent run failed: ${idle.outcome}${idle.error ? ` (${JSON.stringify(idle.error)})` : ""}`)
       }
 
       const text = extractFinalText(response.data)
-      if (!text) throw new Error("agent 未返回任何文本内容")
+      if (!text) throw new Error("Agent returned no text")
       return text
     } catch (error) {
       lastError = error
       try {
         await opencode.sessions.interrupt({ sessionID: session.id })
       } catch {
-        // 会话可能已结束，忽略中断错误
+        // The session may already be gone; ignore failures from the interrupt.
       }
       if (attempt < MAX_ATTEMPTS) {
         const delay = 2000 * attempt
         console.warn(
-          `[${options.title}] 第 ${attempt} 次尝试失败：${error instanceof Error ? error.message : String(error)}，${delay}ms 后重试`,
+          `[${options.title}] Attempt ${attempt} failed: ${error instanceof Error ? error.message : String(error)}; retrying in ${delay}ms`,
         )
         await sleep(delay)
       }
@@ -95,7 +95,7 @@ export async function runAgent(
       try {
         await opencode.sessions.remove({ sessionID: session.id })
       } catch {
-        // 清理会话失败不影响主流程
+        // A failed cleanup does not break the run.
       }
     }
   }

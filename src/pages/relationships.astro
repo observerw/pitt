@@ -1,6 +1,7 @@
 ---
 import rows from 'virtual:pitt/relationships'
 import { characterBySlug } from '@/components/character-graph/characters'
+import Icon from '@/components/Icon.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { seasonKeyFromNumber, seasonPath, shiftPath, withBase } from '@/lib/site'
 
@@ -9,34 +10,39 @@ const names = [...new Set(rows.flatMap(r => [r.person_a, r.person_b]))].sort()
 ---
 
 <BaseLayout
-  lang="zh-Hans"
-  title="人物关系与发展 — The Shift Atlas"
-  description="按人物查看《The Pitt》前两季的关系变化，回到具体事件和台词。"
+  title="Relationships and development — The Shift Atlas"
+  description="How every pair in The Pitt changes across both seasons, with links back to the events and the lines."
 >
   <main>
     <header class="bg-pitt-yellow text-black">
       <div class="mx-auto max-w-[1400px] px-5 py-10 lg:px-10 lg:py-14">
-        <div class="flex items-center justify-between gap-4 text-xs font-semibold uppercase tracking-widest">
-          <a href={withBase('/#characters')} class="hover:underline">← 人物图谱</a>
-          <span lang="en">Seasons 1 &amp; 2</span>
+        <div class="flex items-center justify-between gap-4 text-sm font-semibold">
+          <a
+            href={withBase('/#characters')}
+            class="inline-flex items-center gap-2 text-black/70 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          >
+            <Icon name="left" />
+            Character graph
+          </a>
+          <span class="font-medium text-black/70">Seasons 1 &amp; 2</span>
         </div>
-        <h1 lang="en" class="mt-8 font-display text-[clamp(2.7rem,9vw,7rem)] leading-none uppercase">
+        <h1 class="mt-8 font-display text-[clamp(2.7rem,9vw,7rem)] leading-none uppercase">
           Relationships
         </h1>
-        <p class="mt-5 text-lg font-semibold">人物关系与发展 · 含前两季剧透</p>
-        <p class="mt-2 text-sm leading-relaxed">点击季集号查看台词，点击事件编号跳到对应的时间线节点。</p>
+        <p class="mt-5 text-lg font-semibold">How each pair develops · spoilers for both seasons</p>
+        <p class="mt-2 text-sm leading-relaxed">Click an episode for the line, or an event number to jump to that point on the timeline.</p>
       </div>
     </header>
 
-    <section class="mx-auto max-w-[1400px] px-5 py-8 lg:px-10 lg:py-12" aria-label="人物关系表">
+    <section class="mx-auto max-w-[1400px] px-5 py-8 lg:px-10 lg:py-12" aria-label="Relationship table">
       <div class="mb-6 flex items-center justify-between gap-4">
         <p aria-live="polite" class="text-sm text-white/75">
-          <span id="pair-count" class="text-pitt-yellow">{pairs.length}</span> 对人物关系
+          <span id="pair-count" class="text-pitt-yellow">{pairs.length}</span> relationships
         </p>
         <label id="filter" hidden>
-          <span class="sr-only">按人物筛选</span>
+          <span class="sr-only">Filter by character</span>
           <select class="border border-white/40 bg-black px-3 py-2 text-sm focus-visible:outline-pitt-yellow">
-            <option value="">全部人物</option>
+            <option value="">All characters</option>
             {names.map(name => <option>{name}</option>)}
           </select>
         </label>
@@ -44,9 +50,9 @@ const names = [...new Set(rows.flatMap(r => [r.person_a, r.person_b]))].sort()
       <table class="w-full text-left text-sm leading-7">
         <thead class="border-y border-white/25 text-pitt-yellow max-lg:sr-only">
           <tr>
-            <th class="w-1/5 py-3">人物</th>
-            <th class="w-1/4">关系总结</th>
-            <th>关系发展</th>
+            <th class="w-1/5 py-3">People</th>
+            <th class="w-1/4">Summary</th>
+            <th>Development</th>
           </tr>
         </thead>
         <tbody>
@@ -91,7 +97,7 @@ const names = [...new Set(rows.flatMap(r => [r.person_a, r.person_b]))].sort()
                               class="hover:underline"
                               href={seasonPath(season) + '#story-' + row.event_no + '-' + row.episode}
                               title={row.title}
-                              aria-label={episode + ' 事件 ' + row.event_no + ' ' + row.title}
+                              aria-label={episode + ' event ' + row.event_no + ' ' + row.title}
                             >#{row.event_no}</a>
                           </span>
                           <span>{row.change}</span>

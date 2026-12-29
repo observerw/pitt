@@ -55,36 +55,33 @@ function loadShifts(db: Database, season: number, aliases: Map<string, string>) 
 }
 
 function loadGuides(db: Database, season: number, aliases: Map<string, string>) {
-  for (const language of ['zh', 'en']) {
-    const source = 'src/content/relationships/s' + season + (language === 'zh' ? '.md' : '.en.md')
-    const { title, body, bodyLine } = markdown(source, season)
-    db.query('INSERT INTO guides VALUES (?, ?, ?, ?)').run(season, language, title, source)
-    const lines = body.split('\n')
-    let start = 0
-    let heading = title
-    for (let i = 0; i <= lines.length; i++) {
-      const next = lines[i]?.match(/^#{2,6}\s+(.+)/)
-      if (!next && i < lines.length) continue
-      db.query('INSERT INTO guide_sections VALUES (?, ?, ?, ?, ?)')
-        .run(season, language, bodyLine + Math.max(0, start - 1), heading, lines.slice(start, i).join('\n').trim())
-      start = i + 1
-      heading = next?.[1] ?? ''
+  const source = 'src/content/relationships/s' + season + '.md'
+  const { title, body, bodyLine } = markdown(source, season)
+  db.query('INSERT INTO guides VALUES (?, ?, ?)').run(season, title, source)
+  const lines = body.split('\n')
+  let start = 0
+  let heading = title
+  for (let i = 0; i <= lines.length; i++) {
+    const next = lines[i]?.match(/^#{2,6}\s+(.+)/)
+    if (!next && i < lines.length) continue
+    db.query('INSERT INTO guide_sections VALUES (?, ?, ?, ?)')
+      .run(season, bodyLine + Math.max(0, start - 1), heading, lines.slice(start, i).join('\n').trim())
+    start = i + 1
+    heading = next?.[1] ?? ''
+  }
+  for (const row of lines.filter(line => line.startsWith('|'))) {
+    const [, label, kind, status] = row.split('|').map(cell => cell.trim())
+    const episode = label.match(/^E(\d+)\s/)
+    if (episode) {
+      db.query('INSERT INTO episode_notes VALUES (?, ?, ?)').run(season, Number(episode[1]), kind)
+      continue
     }
-    if (language !== 'zh') continue
-    for (const row of lines.filter(line => line.startsWith('|'))) {
-      const [, label, kind, status] = row.split('|').map(cell => cell.trim())
-      const episode = label.match(/^E(\d+)\s/)
-      if (episode) {
-        db.query('INSERT INTO episode_notes VALUES (?, ?, ?)').run(season, Number(episode[1]), kind)
-        continue
-      }
-      // Never expand a group description into a clique of inferred pairwise ties.
-      const names = label.split(' × ')
-      if (names.length !== 2) continue
-      const [a, b] = names.map(name => aliases.get(name)).sort()
-      if (a && b) db.query('INSERT INTO season_relationships VALUES (?, ?, ?, ?, ?)')
-        .run(season, a, b, kind, status)
-    }
+    // Never expand a group description into a clique of inferred pairwise ties.
+    const names = label.split(' × ')
+    if (names.length !== 2) continue
+    const [a, b] = names.map(name => aliases.get(name)).sort()
+    if (a && b) db.query('INSERT INTO season_relationships VALUES (?, ?, ?, ?, ?)')
+      .run(season, a, b, kind, status)
   }
 }
 

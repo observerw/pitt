@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content'
 import timelines from 'virtual:pitt/timelines'
 import { EventTimeline } from '@/components/event-timeline/EventTimeline'
+import Icon from '@/components/Icon.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { seasons, shiftPath, withBase } from '@/lib/site'
 
@@ -37,12 +38,13 @@ const hours = shifts.map(({ data }) => ({
         <div class="flex flex-wrap items-center justify-between gap-4">
           <a
             href={withBase('/')}
-            class="text-[11px] font-semibold uppercase tracking-[0.14em] text-black/65 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            class="inline-flex items-center gap-2 text-sm font-semibold text-black/70 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
           >
-            ← The Shift Atlas
+            <Icon name="left" />
+            The Shift Atlas
           </a>
-          <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-black/55">
-            Content Collection · {season.key.toUpperCase()}
+          <span class="text-sm font-medium text-black/70">
+            {season.key.toUpperCase()}
           </span>
         </div>
 
@@ -63,19 +65,14 @@ const hours = shifts.map(({ data }) => ({
     <section id="shifts" class="section-anchor bg-black text-white">
       <div class="mx-auto max-w-[1480px] px-5 pt-12 lg:px-10 lg:pt-16">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-pitt-yellow">
-              Shifts · 15 hours
-            </p>
-            <h2
-              class="mt-3 font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]"
-            >
-              The hour-by-hour transcripts
-            </h2>
-          </div>
-          <p class="max-w-[460px] text-sm leading-relaxed text-white/55">
-            Every episode script is stored as a Markdown entry in the <code>shifts</code> content
-            collection. Open a shift to read the full scene-by-scene transcript.
+          <h2
+            class="font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]"
+          >
+            The hour-by-hour transcripts
+          </h2>
+          <p class="max-w-[460px] text-sm leading-relaxed text-white/60">
+            {shifts.length} episodes, one hour each. Open a shift to read the full scene-by-scene
+            transcript.
           </p>
         </div>
 
@@ -86,21 +83,18 @@ const hours = shifts.map(({ data }) => ({
                 href={shiftPath(season.key, shift.data.episode)}
                 class="group flex min-h-[184px] flex-col gap-5 bg-pitt-surface p-6 transition-colors hover:bg-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitt-yellow"
               >
-                <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45 transition-colors group-hover:text-black/65">
-                  <span>Episode {String(shift.data.episode).padStart(2, '0')}</span>
-                  <span aria-hidden="true">↗</span>
+                <div class="flex items-center justify-between text-sm font-medium text-white/60 transition-colors group-hover:text-black/70">
+                  <span class="tabular-nums">Episode {String(shift.data.episode).padStart(2, '0')}</span>
+                  <Icon name="up-right" />
                 </div>
                 <div>
                   <p class="font-display text-4xl uppercase leading-none text-white transition-colors group-hover:text-black">
                     {shift.data.time}
                   </p>
-                  <p class="mt-2 text-sm text-white/50 transition-colors group-hover:text-black/65">
-                    {shift.data.title} · Season {season.number} transcript
-                  </p>
                 </div>
-                <span class="mt-auto inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-pitt-yellow transition-colors group-hover:text-black">
+                <span class="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-pitt-yellow transition-colors group-hover:text-black">
                   Read transcript
-                  <span aria-hidden="true">→</span>
+                  <Icon name="right" />
                 </span>
               </a>
             ))
@@ -115,17 +109,17 @@ const hours = shifts.map(({ data }) => ({
       class="border-t border-white/10 bg-pitt-surface text-white"
     >
       <div class="mx-auto max-w-[1480px] px-5 py-14 lg:px-10 lg:py-20">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-pitt-yellow">
-          {season.label} · {stories.length} events · {shifts.length} hours
-        </p>
-        <h2
-          class="mt-3 font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]"
-        >
-          Event timeline
-        </h2>
-        <p class="mt-4 text-sm text-white/65">
-          Follow a branch across episodes. Select a node or a portrait to see the full story.
-        </p>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h2
+            class="font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]"
+          >
+            Event timeline
+          </h2>
+          <p class="max-w-[460px] text-sm leading-relaxed text-white/60">
+            {stories.length} events across {shifts.length} hours. Follow a branch across episodes;
+            select a node or a portrait to see the full story.
+          </p>
+        </div>
         <EventTimeline client:load stories={stories} shifts={hours} />
       </div>
     </section>

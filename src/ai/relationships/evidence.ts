@@ -25,13 +25,13 @@ export function pairEvidence(db: Database, pair: Analysis['pair']) {
   `).all(a, b)
   const guides = db.query(`
     SELECT season, heading, body FROM guide_sections
-    WHERE language = 'zh' AND (heading LIKE ? OR heading LIKE ?) ORDER BY season, source_line
+    WHERE heading LIKE ? OR heading LIKE ? ORDER BY season, source_line
   `).all(pair[0] + ' × ' + pair[1] + '%', pair[1] + ' × ' + pair[0] + '%')
   const events = db.query<{
     season: number; event_no: number; title: string; summary: string; source_line: number; steps: string
   }, [string, string]>(`
     SELECT e.season, e.event_no, e.title, e.summary, e.source_line,
-           json_group_object(ee.episode, ee.step_en ORDER BY ee.episode) AS steps
+           json_group_object(ee.episode, ee.step ORDER BY ee.episode) AS steps
     FROM shared_events p JOIN events e USING (season, event_no)
     JOIN event_episodes ee USING (season, event_no)
     WHERE p.character_a = ? AND p.character_b = ?

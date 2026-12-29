@@ -1,66 +1,66 @@
-# 剧情分析数据库
+# Story analysis database
 
-[人物关系表](./relationships.md) 按人物对合并两季内容。点季集号可核对台词，点事件序号可核对该季事件表。前两季均有剧透。
+The [relationship table](./relationships.md) merges both seasons by pair. The episode code links to the transcript line and the event number links to that season's event table. Spoilers for both seasons.
 
-## 运行
+## Run
 
-在仓库根目录执行 `bun install`，再按需要运行以下命令。
+From the repository root, run `bun install`, then whichever command you need.
 
 ```sh
-bun run build                                    # 直接生成 GitHub Pages 静态网站
-bun run ai:db                                    # 仅重建 SQLite 快照，含已核对的关系
-bun run ai:relationships                         # 重建数据库并导出 Markdown
-bun run ai:relationships --candidates            # 候选人物对、各类线索计数和收录状态
-bun run ai:relationships --evidence Robby Langdon # 查询两人的事件、分集进展、季末结论和对话摘录
-bun test                                         # 校验引用解析、事务回滚与时间线布局
+bun run build                                    # build the static GitHub Pages site
+bun run ai:db                                    # rebuild only the SQLite snapshot, with the reviewed relationships
+bun run ai:relationships                         # rebuild the database and export the Markdown
+bun run ai:relationships --candidates            # candidate pairs, signal counts and inclusion status
+bun run ai:relationships --evidence Robby Langdon # one pair's events, per-episode progress, season notes and dialogue excerpts
+bun test                                         # check citation resolution, rollback and timeline layout
 ```
 
-以上命令均在本地运行。`ai:db` 和 `ai:relationships` 会生成 `src/ai/pitt.sqlite`。重建时先在内存中迁移表结构，再在事务中导入资料并校验引用。全部成功后才替换本地快照。快照不提交到 Git，直接改库的内容会在下次重建时丢失。
+Everything runs locally. `ai:db` and `ai:relationships` write `src/ai/pitt.sqlite`. A rebuild migrates the schema in memory, imports the sources in a transaction and validates every reference; only a clean run replaces the local snapshot. The snapshot is not committed, so edits made directly to it are lost at the next rebuild.
 
-## 维护来源
+## Sources
 
-| 文件 | 内容 |
+| File | Content |
 | --- | --- |
-| [角色名册](./data/characters.sql) | 角色、台本称呼、职务、图片来源、类别和展示顺序。头像文件放在 `src/assets/characters/` |
-| [关系图](./data/graph.sql) | 网站关系图各分组及有向边 |
-| [季简介](./data/seasons.sql) | 季标题、班次范围、简介与重点情节 |
-| [第一季](./data/timeline-s1.sql)、[第二季](./data/timeline-s2.sql) | 事件英文标题、逐集进展、补充场景、指定参与者 |
-| [关系分析](./data/relationships.sql) | 已核对的人物对、总结、转折、事件原题和台词定位短语 |
-| [Markdown 原文](../content/) | 分集台本、季事件表、季关系指南 |
+| [Roster](./data/characters.sql) | Characters, script names, roles, image sources, categories and display order. Avatars live in `src/assets/characters/` |
+| [Character graph](./data/graph.sql) | Groups and directed edges for the site's relationship graph |
+| [Season briefs](./data/seasons.sql) | Season labels, hours, intros and highlights |
+| [Season 1](./data/timeline-s1.sql), [Season 2](./data/timeline-s2.sql) | Event titles, per-episode progress, extra scenes and chosen participants |
+| [Relationship analysis](./data/relationships.sql) | Reviewed pairs, summaries, turning points, source event titles and transcript cues |
+| [Markdown](../content/) | Episode transcripts, season event tables and season guides |
 
-时间线文件用 `(season, note_id)` 关联四张[临时输入表](./db/inputs.sql)。`note_id` 只在 SQL 文件内标识一条注解。导入时按季号和中文原题匹配事件，核对所有出现集数，再写入当前事件序号。交错场景可以在 `timeline_cast` 指定完整名单，覆盖自动推断。SQL 字符串中的单引号写成两个单引号。
+The timeline files join the four [import tables](./db/inputs.sql) on `(season, note_id)`; `note_id` only identifies a note inside the SQL file. The importer matches events by season and title, checks every listed episode, then writes the current event number. `timeline_cast` can name a full cast for interleaved scenes, overriding the inference. Double single quotes inside a SQL string.
 
-## 数据库迁移
+## Migrations
 
-[Drizzle 迁移入口](./db/migrate.ts) 使用 Bun SQLite 驱动。更改表结构时，在 [migrations](./db/migrations/) 追加一个顺序编号的 SQL 文件，在 [Drizzle 日志](./db/migrations/meta/_journal.json) 追加对应条目，递增 `idx` 和毫秒时间戳 `when`。文件名去掉 `.sql` 即为 `tag`。同一迁移内的多条语句用单独一行 `--> statement-breakpoint` 分隔。已应用的迁移保持原样。
+The [Drizzle entry point](./db/migrate.ts) uses the Bun SQLite driver. To change the schema, add a sequentially numbered SQL file in [migrations](./db/migrations/) and an entry in the [Drizzle journal](./db/migrations/meta/_journal.json) with the next `idx` and millisecond `when`. The file name without `.sql` is the `tag`. Separate statements in one migration with a line containing only `--> statement-breakpoint`. Already-applied migrations stay as they are.
 
-`bun run db:migrate [数据库路径]` 只应用待执行的结构变更，默认目标是本地快照。Drizzle 在 `__drizzle_migrations` 记录版本与校验值。内容变化直接编辑上表中的 SQL 或 Markdown，然后执行 `bun run ai:relationships`，无需新增迁移。迁移接入前生成的旧快照可用 `bun run ai:db` 从来源重建。
+`bun run db:migrate [path]` applies only pending schema changes, targeting the local snapshot by default. Drizzle records version and hash in `__drizzle_migrations`. Content changes go straight into the SQL or Markdown above, then `bun run ai:relationships`; no migration is needed for those. A snapshot older than the migration setup can be rebuilt with `bun run ai:db`.
 
-## 静态网站
+## Static site
 
-`bun run dev` 和 `bun run build` 都由 [Astro 集成](./astro.mjs) 调用 Bun，使用与分析命令相同的建库流程。构建无需预先生成本地快照，也不会读取手改过的快照。[站点查询](./site-data.ts) 通过 Vite 虚拟模块把各组件所需字段交给 Astro，构建过程不写中间数据文件。
+`bun run dev` and `bun run build` both call Bun through the [Astro integration](./astro.mjs), using the same build as the analysis commands. A build needs no existing snapshot and never reads a hand-edited one. [Site queries](./site-data.ts) hand each component only the fields it needs through Vite virtual modules, so no intermediate data file is written.
 
-GitHub Pages 只发布 `dist/`。中文关系页位于 `/pitt/relationships/`，正文和证据链接全部写入 HTML。人物筛选仅切换已渲染行的可见性，禁用 JavaScript 仍可阅读全表。季集号跳到台本中的说话人，事件编号跳到该事件的当集节点。后续新增固定分析时，可以在站点查询中增加结果集，在 [类型声明](./virtual.d.ts) 注册相应模块，再由 Astro 渲染。
+GitHub Pages publishes `dist/` only. The relationship page lives at `/pitt/relationships/` with every sentence and evidence link written into the HTML. The people filter only toggles the visibility of rows that are already rendered, so the full table works without JavaScript. Episode codes jump to the speaker in the transcript; event numbers jump to that event's node for the episode. To add another fixed analysis, add a result set to the site query, register the module in the [type declaration](./virtual.d.ts) and render it from Astro.
 
-## 数据结构
+## Data model
 
-[基础表](./db/migrations/0000_atlas.sql) 和 [关系表与视图](./db/migrations/0001_relationships.sql) 使用 SQLite STRICT 表。人物以角色名册的 slug 标识。季号、集号和原文行号从 1 开始，场景号从 0 开始。
+[Base tables](./db/migrations/0000_atlas.sql), [relationship tables and views](./db/migrations/0001_relationships.sql) and [the English-only migration](./db/migrations/0002_english_only.sql) use SQLite STRICT tables. Characters are identified by their roster slug. Season, episode and source line numbers start at 1; scene numbers start at 0.
 
-| 查询对象 | 表或视图 | 关联方式 |
+| What you are querying | Tables or views | How they join |
 | --- | --- | --- |
-| 季与剧集 | `seasons`、`season_highlights`、`episodes` | 季简介、站点摘要、每集标题、班次时间和源文件 |
-| 角色 | `characters`、`character_categories` | 只建模有头像的 21 人，保留台本称呼、职务、分组和图片来源 |
-| 台本 | `scenes`、`transcript_lines` | 按季、集、场景取上下文。名册外对白和场景说明只保留原文，`speaker` 为空 |
-| 事件 | `event_sources`、`events`、`event_episodes` | 事件主键为季号与季内序号。跨集事件按实际出现集数关联到英文进展，允许中间缺集 |
-| 事件证据 | `event_scenes`、`event_characters` | 时间线标注的场景与事件级参与者。`events.cast_source` 区分人工指定和名称匹配。参与者未必在该事件的每集都出场 |
-| 原关系资料 | `guides`、`guide_sections`、`episode_notes`、`season_relationships` | 中英文分节保存，另拆中文逐集摘要和可明确识别的季末人物对。群体描述不拆成两两关系 |
-| 网站关系图 | `graph_groups`、`graph_edges` | 保留原有向边的分组、方向和标签 |
-| 候选线索 | `exchanges`、`shared_events`、`relationship_candidates` | 同场相邻发言人切换、共同事件、图谱和季末资料分别计数。相邻发言只用于定位对话 |
-| 关系分析 | `relationships`、`relationship_developments`、`relationship_report` | 每对仅一行，按 slug 排序去重。每次转折外键指向具体事件的具体一集，可追到原文。视图提供合并后的简表 |
+| Seasons and episodes | `seasons`, `season_highlights`, `episodes` | Season briefs, site summaries, episode titles, shift times and source files |
+| Characters | `characters`, `character_categories` | Only the 21 characters with portraits, keeping script name, role, group and image source |
+| Transcripts | `scenes`, `transcript_lines` | Context by season, episode and scene. Dialogue outside the roster and stage directions keep the raw text with an empty `speaker` |
+| Events | `event_sources`, `events`, `event_episodes` | Event key is season plus the number within that season. Cross-episode events attach to the episodes they appear in, and gaps are allowed |
+| Event evidence | `event_scenes`, `event_characters` | Scenes annotated for the timeline and event-level participants. `events.cast_source` separates chosen casts from inferred ones. A participant need not appear in every episode of the event |
+| Source guides | `guides`, `guide_sections`, `episode_notes`, `season_relationships` | One guide per season, split into sections, plus the per-episode notes and the season-end pairs that can be named explicitly. Group rows are never expanded into guessed pairwise ties |
+| Site character graph | `graph_groups`, `graph_edges` | Keeps each directed edge's group, direction and label |
+| Candidate signals | `exchanges`, `shared_events`, `relationship_candidates` | Counts speaker changes within a scene, shared events, graph edges and guide mentions separately. Adjacent speakers only locate dialogue |
+| Relationship analysis | `relationships`, `relationship_developments`, `relationship_report` | One row per pair, deduplicated by sorted slug. Every turning point points at one episode of one event and from there to the transcript. The view gives the merged summary |
 
-### 查询示例
+### Sample queries
 
-从根目录运行以下命令，查询 Langdon 的关系。后续分析可以直接用 Bun 打开快照，也可以用 [buildDatabase](./db/index.ts) 在内存中导入基础资料再运行自己的分析。
+Run this from the repository root to look up Langdon's relationships. Later analyses can open the snapshot directly, or use [buildDatabase](./db/index.ts) to import the sources into memory and run their own queries.
 
 ```sh
 bun -e 'import { Database } from "bun:sqlite"
@@ -69,7 +69,7 @@ console.table(db.query("SELECT * FROM relationship_report WHERE ? IN (person_a, 
 db.close()'
 ```
 
-按事件回查不同人物的转折时，同时指定季号和事件序号。
+To look up turning points by event, filter on both season and event number.
 
 ```sql
 SELECT d.episode, a.script_name, b.script_name, d.change, ep.source, d.transcript_line
@@ -82,11 +82,11 @@ WHERE d.season = 1 AND d.event_no = 48
 ORDER BY d.episode, d.transcript_line;
 ```
 
-## 更新关系分析
+## Updating the relationship analysis
 
-只收录影响信任、情感、立场、职业处境或重要决定的互动。相同职务、多人抢救或频繁同场都不足以证明关系。已故导师等间接影响需要具体事件和当事人的反应支撑。
+Include only interactions that affect trust, affection, a position, professional standing or an important decision. Matching job titles, sharing a resuscitation or frequent contact is never enough on its own. Indirect influence — a late mentor, for instance — needs a concrete event and the reaction of the people involved.
 
-1. 用 `--candidates` 发现线索，按台本称呼用 `--evidence` 查看一对人物。每集只摘取相邻发言切换最多的一场，最多 2,200 个字符。完整上下文见原台本。
-2. 如需模型起草，可单独执行 `bun run ai:relationships --draft Robby Langdon`。仅此模式会把该对人物的资料交给项目已有的 OpenCode 模型 `cliproxyapi/deepseek-v4.1-flash`，需要本机已配置该提供方。输出为待核对的 JSON，证据不足时返回 `null`，不会覆盖报告。
-3. 核对后编辑 [relationships.sql](./data/relationships.sql)。在 `reviewed_pairs` 新增唯一编号、两个台本称呼和总结。在 `reviewed_changes` 按编号和顺序填写季号、集号、事件中文原题、变化描述和可定位的英文台词片段。总结最多 55 字，每对保留 1 到 5 个节点，单节点最多 90 字，发展合计最多 220 字。当前发布的每个节点都有台本定位。
-4. 重新运行 `bun run ai:relationships` 和 `bun test`。事件按季和原题解析，重排序后会更新序号与链接。台词片段必须在该集两人的发言中唯一匹配。如果时间线只列出其中一人，还须由同一场景中双方的发言佐证。更名、缺集或台词失配会导致校验失败。
+1. Use `--candidates` to find signals, then `--evidence` with script names to read one pair. For each episode it takes the scene with the most adjacent speaker changes, up to 2,200 characters. Read the transcript for full context.
+2. For a model draft, run `bun run ai:relationships --draft Robby Langdon`. Only this mode sends the pair's evidence to the project's OpenCode model, `[REDACTED]/deepseek-v4.1-flash`, which needs that provider configured locally. It returns JSON for review, returns `null` when the evidence is thin, and never overwrites the report.
+3. After reviewing, edit [relationships.sql](./data/relationships.sql). Add a unique id, the two script names and a summary to `reviewed_pairs`. In `reviewed_changes`, fill in the id, position, season, episode, exact event title, the change and a locatable English transcript phrase. Keep 1 to 5 turning points per pair, and write a summary that fits on one line. Every published turning point currently has a transcript match.
+4. Rerun `bun run ai:relationships` and `bun test`. Events resolve by season and title, so a reordering updates numbers and links. A cue must match exactly one line spoken by either person in that episode. When the timeline lists only one of them, that scene must also contain both speakers. A rename, a missing episode or a mismatched cue fails the validation.
