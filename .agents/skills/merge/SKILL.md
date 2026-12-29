@@ -72,7 +72,10 @@ through the workflow below. Stop only for genuine blockers or unresolved scope.
    either side.
 6. **Verify landing.** Confirm with `git fetch origin main` and
    `git rev-parse origin/main` that the merged commit is on the remote `main`.
-   Check that the deployment started if GitHub is reachable
+   When the change is unrelated to code (for example docs, skills, or other
+   non-code files), do not wait for CI or the deploy workflow to finish; report
+   success as soon as the push is confirmed on `origin/main`. Otherwise check
+   that the deployment started if GitHub is reachable
    (`gh run list -R observerw/pitt --branch main --limit 1`); if the push
    succeeded but the workflow status cannot be read, report that the merge
    landed and the deploy status was not verified. Report success only after the
