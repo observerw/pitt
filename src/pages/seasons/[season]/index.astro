@@ -1,9 +1,9 @@
 ---
-import { getCollection, getEntry, render } from 'astro:content'
+import { getCollection } from 'astro:content'
 import timelines from 'virtual:pitt/timelines'
 import { EventTimeline } from '@/components/event-timeline/EventTimeline'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { seasonPath, seasons, shiftPath, withBase } from '@/lib/site'
+import { seasons, shiftPath, withBase } from '@/lib/site'
 
 export async function getStaticPaths() {
   return seasons.map((season) => ({
@@ -17,10 +17,6 @@ const { season } = Astro.props
 const shifts = (await getCollection('shifts', ({ data }) => data.season === season.number)).sort(
   (a, b) => a.data.episode - b.data.episode,
 )
-
-const relationshipsEntry = await getEntry('relationships', `${season.key}.en`)
-
-const RelationshipsContent = relationshipsEntry ? (await render(relationshipsEntry)).Content : null
 
 const stories = timelines[season.key]
 const hours = shifts.map(({ data }) => ({
@@ -61,30 +57,6 @@ const hours = shifts.map(({ data }) => ({
         <p class="mt-4 max-w-[680px] text-lg leading-relaxed text-black/80 md:text-xl">
           {season.intro}
         </p>
-
-        <nav
-          aria-label={`${season.label} sections`}
-          class="mt-8 flex flex-wrap items-center gap-2"
-        >
-          <a
-            href="#shifts"
-            class="inline-flex items-center gap-2 bg-black px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-pitt-yellow transition-colors hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-          >
-            {shifts.length} shifts
-          </a>
-          <a
-            href="#events"
-            class="inline-flex items-center gap-2 border border-black/35 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-black transition-colors hover:border-black hover:bg-black hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-          >
-            Event timeline · {stories.length}
-          </a>
-          <a
-            href="#relationships"
-            class="inline-flex items-center gap-2 border border-black/35 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-black transition-colors hover:border-black hover:bg-black hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-          >
-            Character relationships
-          </a>
-        </nav>
       </div>
     </section>
 
@@ -155,48 +127,6 @@ const hours = shifts.map(({ data }) => ({
           Follow a branch across episodes. Select a node or a portrait to see the full story.
         </p>
         <EventTimeline client:load stories={stories} shifts={hours} />
-      </div>
-    </section>
-
-    <section
-      id="relationships"
-      class="section-anchor border-t border-white/10 bg-black text-white"
-    >
-      <div class="mx-auto max-w-[1480px] px-5 py-14 lg:px-10 lg:py-20">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-pitt-yellow">
-          {season.label} · Relationship guide
-        </p>
-        <h2
-          class="mt-3 font-display text-[clamp(2.4rem,4.4vw,4rem)] uppercase leading-[0.92] tracking-[-0.005em]"
-        >
-          Who holds the shift together
-        </h2>
-        {
-          RelationshipsContent ? (
-            <div class="pitt-prose mt-8 max-w-[920px]">
-              {relationshipsEntry ? (
-                <p class="pitt-prose__source">Source: {relationshipsEntry.data.title}</p>
-              ) : null}
-              <RelationshipsContent />
-            </div>
-          ) : (
-            <p class="mt-8 text-sm text-white/55">No relationships entry found for this season.</p>
-          )
-        }
-        <div class="mt-10 flex flex-wrap gap-3">
-          <a
-            href={seasonPath(season.key)}
-            class="inline-flex items-center gap-2 bg-pitt-yellow px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-black transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitt-yellow"
-          >
-            Back to {season.label} overview
-          </a>
-          <a
-            href="#shifts"
-            class="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75 transition-colors hover:border-pitt-yellow hover:text-pitt-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitt-yellow"
-          >
-            Back to shifts ↑
-          </a>
-        </div>
       </div>
     </section>
   </main>
